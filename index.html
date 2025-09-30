@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>1-Month Strength Training Tracker</title>
+  <style>
+    :root{--bg:#0f1724;--card:#071226;--accent:#7dd3fc;--muted:#94a3b8;--glass:rgba(255,255,255,0.04)}
+    *{box-sizing:border-box;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial}
+    body{margin:0;min-height:100vh;background:linear-gradient(180deg,#052033 0%,#071226 60%);color:#e6eef8;padding:28px}
+    .container{max-width:980px;margin:0 auto}
+    header{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 6px 20px rgba(2,6,23,0.6)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    button{background:var(--card);color:var(--accent);border:1px solid rgba(125,211,252,0.08);padding:8px 12px;border-radius:8px;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+    .weeks{display:flex;gap:8px;margin-top:12px}
+    .week-btn{padding:8px 10px;border-radius:8px;background:var(--glass);cursor:pointer;border:1px solid rgba(255,255,255,0.02);color:var(--muted)}
+    .week-btn.active{background:linear-gradient(90deg, rgba(125,211,252,0.08), rgba(125,211,252,0.03));color:var(--accent);border:1px solid rgba(125,211,252,0.12)}
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:12px;margin-top:14px}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}.sidebar{order:-1}}
+    .day{margin-bottom:10px}
+    .day-header{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.0));border:1px solid rgba(255,255,255,0.02)}
+    .ex-list{padding:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));border-radius:8px;margin-top:8px;border:1px solid rgba(255,255,255,0.02)}
+    label.exercise{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;margin-bottom:6px;background:rgba(255,255,255,0.01)}
+    input[type="checkbox"]{width:18px;height:18px}
+    .muted{color:var(--muted);font-size:13px}
+    .progress-wrap{display:flex;flex-direction:column;gap:8px}
+    .progress-bar{height:12px;background:rgba(255,255,255,0.03);border-radius:999px;overflow:hidden}
+    .progress-bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#60a5fa);width:0%}
+    .stats{display:flex;gap:10px;flex-wrap:wrap}
+    .stat{background:rgba(255,255,255,0.02);padding:10px;border-radius:10px;flex:1;min-width:120px}
+    footer{margin-top:16px;color:var(--muted);font-size:13px;text-align:center}
+    .small{font-size:12px}
+    .print-hidden{display:inline-block}
+    @media print{body{background:white;color:black} .print-hidden{display:none} .card{box-shadow:none;border:none}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>1-Month Strength Training — Tracker</h1>
+        <p class="lead">Home-based progressive plan (no equipment). Mark exercises done each day. Progress saves automatically.</p>
+      </div>
+      <div style="margin-left:auto" class="print-hidden">
+        <div class="controls">
+          <button id="btnPrint">Print / Export</button>
+          <button id="btnReset" class="ghost">Reset Progress</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="weeks" id="weeks"></div>
+      <div class="grid">
+        <main id="mainArea"></main>
+        <aside class="sidebar card" style="padding:14px">
+          <h3 style="margin-top:0">Progress</h3>
+          <div class="progress-wrap">
+            <div class="muted small">Month completion</div>
+            <div class="progress-bar"><i id="monthProgress"></i></div>
+            <div class="stats" id="stats">
+              <div class="stat"><div class="muted small">Days Completed</div><div id="daysCompleted">0 / 28</div></div>
+              <div class="stat"><div class="muted small">Exercises Done</div><div id="exDone">0</div></div>
+              <div class="stat"><div class="muted small">Current Week</div><div id="currentWeekName">Week 1</div></div>
+            </div>
+            <hr style="border:none;height:1px;background:rgba(255,255,255,0.02);margin:10px 0">
+            <div class="muted small">Tips</div>
+            <ul class="muted small">
+              <li>Increase reps slowly week-over-week.</li>
+              <li>Eat a protein-rich meal after training for recovery.</li>
+              <li>Focus on form — quality over quantity.</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <footer class="print-hidden">Designed for your 1-month plan • Changes or exports available on request</footer>
+  </div>
+
+  <script>
+    // DATA: Weeks, Days, and Exercises (based on your plan)
+    const plan = [
+      {
+        name: 'Week 1 — Foundation',
+        days: [
+          {name:'Day 1 — Upper Body (Push focus)', exercises:['Wall/Knee Push-ups — 3×5','Incline Push Variation: 2 sets warm-up','Shoulder Taps (kneeling) — 2×10']},
+          {name:'Day 2 — Lower Body (Legs + Glutes)', exercises:['Squats — 3×8','Glute Bridge — 3×10','Step-ups — 3×8 per leg']},
+          {name:'Day 3 — Core + Cardio', exercises:['Plank — 15s ×3','Mountain Climbers — 3×20s','Slow Bicycle Crunches — 2×12']},
+          {name:'Day 4 — Active Rest', exercises:['Light walking 20-30 min or gentle stretching']},
+          {name:'Day 5 — Full Body Strength', exercises:['Incline Push-ups — 3×6','Squats — 3×10','Glute Bridge — 3×10']},
+          {name:'Day 6 — Lower Body (Thighs + Glutes)', exercises:['Step-ups — 3×8 per leg','Side Leg Raises — 3×10','Glute Bridge Hold — 3×20s']},
+          {name:'Day 7 — Rest / Mobility', exercises:['Yoga / Deep Stretch 20-30 min']}
+        ]
+      },
+      {
+        name: 'Week 2 — Progression',
+        days: [
+          {name:'Day 8 — Upper Body (Push focus)', exercises:['Incline Push-ups — 3×8','Tricep Dips (chair) — 2×8','Shoulder Taps — 3×12']},
+          {name:'Day 9 — Lower Body', exercises:['Squats — 3×10','Reverse Lunges — 3×8 per leg','Glute Bridge Hold — 3×20s']},
+          {name:'Day 10 — Core + Cardio', exercises:['Side Plank — 10s per side ×3','Mountain Climbers — 3×30s','Leg Raises — 2×10']},
+          {name:'Day 11 — Active Rest', exercises:['Light walking or easy cycling 20-30 min']},
+          {name:'Day 12 — Full Body', exercises:['Push-ups (incline) — 3×8','Squat Pulses — 3×12','Hip Thrust (chair) — 3×10']},
+          {name:'Day 13 — Lower Body Focus', exercises:['Reverse Lunges — 3×8','Side Leg Raises — 3×12','Calf Raises — 3×15']},
+          {name:'Day 14 — Rest / Mobility', exercises:['Yoga / Mobility flow 20-30 min']}
+        ]
+      },
+      {
+        name: 'Week 3 — Strength + Endurance',
+        days: [
+          {name:'Day 15 — Upper Body', exercises:['Push-ups — 3×10','Incline Push variation — 2×8','Plank Shoulder Taps — 3×16']},
+          {name:'Day 16 — Lower Body', exercises:['Squat Pulses — 3×12','Hip Thrust — 3×10','Bulgarian Split (assisted) — 2×6 per leg']},
+          {name:'Day 17 — Core + Cardio', exercises:['Mountain Climbers — 3×40s','Side Plank — 20s per side ×2','Slow Bicycle — 3×20']},
+          {name:'Day 18 — Active Rest', exercises:['Light walk / mobility']},
+          {name:'Day 19 — Full Body', exercises:['Push-ups — 3×10','Squats — 3×12','Glute Bridge March — 3×10']},
+          {name:'Day 20 — Lower Body', exercises:['Side Leg Raises — 3×12','Lunges — 3×8 per leg','Calf Raises — 3×15']},
+          {name:'Day 21 — Rest / Mobility', exercises:['Rest or gentle yoga']}
+        ]
+      },
+      {
+        name: 'Week 4 — Intensity & Control',
+        days: [
+          {name:'Day 22 — Upper Body', exercises:['Push-ups — 4×10','Tricep Dips — 3×10','Shoulder Taps — 3×20']},
+          {name:'Day 23 — Lower Body', exercises:['Bulgarian Split Squats — 3×8 per leg','Glute Bridge March — 3×12','Squat Hold — 20s ×3']},
+          {name:'Day 24 — Core + Cardio', exercises:['Plank with Shoulder Tap — 3×20 taps','Mountain Climbers — 4×30s','Leg Raises — 3×12']},
+          {name:'Day 25 — Active Rest', exercises:['Light walk / foam rolling']},
+          {name:'Day 26 — Full Body', exercises:['Push-ups — 4×10','Bulgarian Split — 3×8','Glute Bridge — 3×12']},
+          {name:'Day 27 — Lower Body', exercises:['Squats — 4×12','Side Leg Raises — 4×12','Calf Raises — 4×15']},
+          {name:'Day 28 — Rest / Reflection', exercises:['Reflect on progress — plan next month']}
+        ]
+      }
+    ];
+
+    // Local storage key
+    const STORAGE_KEY = 'oneMonthWorkoutTracker_v1';
+
+    // Load or init state
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if(!state){
+      state = {completed:{}}; // completed: { 'w0d0e0': true }
+    }
+
+    // Build week buttons
+    const weeksEl = document.getElementById('weeks');
+    plan.forEach((w, idx)=>{
+      const btn = document.createElement('button');
+      btn.className = 'week-btn' + (idx===0 ? ' active' : '');
+      btn.textContent = w.name.split('—')[0].trim();
+      btn.addEventListener('click', ()=>{selectWeek(idx)});
+      weeksEl.appendChild(btn);
+    });
+
+    const mainArea = document.getElementById('mainArea');
+    let currentWeek = 0;
+
+    function selectWeek(weekIdx){
+      currentWeek = weekIdx;
+      document.querySelectorAll('.week-btn').forEach((b,i)=> b.classList.toggle('active', i===weekIdx));
+      renderWeek(weekIdx);
+      updateStats();
+    }
+
+    function renderWeek(wi){
+      mainArea.innerHTML = '';
+      const week = plan[wi];
+      const heading = document.createElement('h2');
+      heading.textContent = week.name;
+      heading.style.marginTop = '0';
+      mainArea.appendChild(heading);
+
+      week.days.forEach((day, di)=>{
+        const dayWrap = document.createElement('div');
+        dayWrap.className = 'day card';
+        const header = document.createElement('div'); header.className='day-header';
+        const title = document.createElement('div'); title.innerHTML = `<strong>${day.name}</strong><div class='muted small'>${day.exercises.length} items</div>`;
+        const doneBtn = document.createElement('button'); doneBtn.className='ghost small'; doneBtn.textContent = 'Mark all done';
+        doneBtn.addEventListener('click', ()=>{ markAllDone(wi,di); });
+        header.appendChild(title); header.appendChild(doneBtn);
+
+        dayWrap.appendChild(header);
+        const exList = document.createElement('div'); exList.className='ex-list';
+
+        day.exercises.forEach((ex, ei)=>{
+          const id = `w${wi}d${di}e${ei}`;
+          const label = document.createElement('label'); label.className='exercise';
+          label.htmlFor = id;
+          const cb = document.createElement('input'); cb.type='checkbox'; cb.id = id; cb.checked = !!state.completed[id];
+          cb.addEventListener('change', (ev)=>{ state.completed[id]=ev.target.checked; saveState(); updateStats(); });
+          const txt = document.createElement('div'); txt.innerHTML = `<div>${ex}</div><div class='muted small'>${getHintForExercise(ex)}</div>`;
+          label.appendChild(cb); label.appendChild(txt);
+          exList.appendChild(label);
+        });
+
+        dayWrap.appendChild(exList);
+        mainArea.appendChild(dayWrap);
+      });
+
+      document.getElementById('currentWeekName').textContent = week.name;
+    }
+
+    function getHintForExercise(ex){
+      if(ex.toLowerCase().includes('push')) return 'Focus on slow, controlled reps.';
+      if(ex.toLowerCase().includes('squat')) return 'Keep knees tracking toes; chest up.';
+      if(ex.toLowerCase().includes('plank')) return 'Breathe steady; keep hips neutral.';
+      return '';
+    }
+
+    function markAllDone(wi,di){
+      const day = plan[wi].days[di];
+      day.exercises.forEach((_, ei)=>{ state.completed[`w${wi}d${di}e${ei}`]=true; });
+      saveState(); selectWeek(currentWeek); updateStats();
+    }
+
+    function saveState(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function updateStats(){
+      const totalExercises = plan.reduce((acc,w)=> acc + w.days.reduce((a,d)=> a + d.exercises.length, 0), 0);
+      const done = Object.values(state.completed).filter(Boolean).length;
+      const daysCompleted = countDaysFullyCompleted();
+      const percent = Math.round((done/totalExercises)*100);
+      document.getElementById('exDone').textContent = `${done} / ${totalExercises}`;
+      document.getElementById('daysCompleted').textContent = `${daysCompleted} / ${plan.length*7}`;
+      document.getElementById('monthProgress').style.width = percent + '%';
+      // update checkboxes if re-rendered
+      document.querySelectorAll('input[type="checkbox"]').forEach(cb=>{
+        const id = cb.id; cb.checked = !!state.completed[id];
+      });
+    }
+
+    function countDaysFullyCompleted(){
+      let count = 0;
+      plan.forEach((w, wi)=>{
+        w.days.forEach((d, di)=>{
+          const all = d.exercises.every((_, ei)=> !!state.completed[`w${wi}d${di}e${ei}`]);
+          if(all) count++;
+        });
+      });
+      return count;
+    }
+
+    // Controls
+    document.getElementById('btnPrint').addEventListener('click', ()=>{ window.print(); });
+    document.getElementById('btnReset').addEventListener('click', ()=>{
+      if(confirm('Reset all saved progress?')){ state = {completed:{}}; saveState(); selectWeek(0); updateStats(); }
+    });
+
+    // Initial render
+    selectWeek(0);
+    updateStats();
+
+    // Autosave before unload
+    window.addEventListener('beforeunload', ()=> saveState());
+  </script>
+</body>
+</html>
